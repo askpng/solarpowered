@@ -4,11 +4,11 @@ modules:
       # Bitwarden system auth policy
       - wget -O /usr/share/polkit-1/actions/com.bitwarden.Bitwarden.policy https://raw.githubusercontent.com/bitwarden/clients/main/apps/desktop/resources/com.bitwarden.desktop.policy
       # Bitwarden cli
-      - VER=$(basename "$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/bitwarden/clients/releases/latest)") && curl -fLs --create-dirs "https://github.com/bitwarden/clients/releases/download/${VER}/bw-oss-linux-${VER#cli-v}.zip" -o "/tmp/bw.zip"
-      - unzip /tmp/bw.zip -d /tmp
-      - cp /tmp/bw /usr/bin
-      - find /usr/bin/bw
-      - rm /tmp/bw.zip /tmp/bw
+      # - VER=$(basename "$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/bitwarden/clients/releases/latest)") && curl -fLs --create-dirs "https://github.com/bitwarden/clients/releases/download/${VER}/bw-oss-linux-${VER#cli-v}.zip" -o "/tmp/bw.zip"
+      # - unzip /tmp/bw.zip -d /tmp
+      # - cp /tmp/bw /usr/bin
+      # - find /usr/bin/bw
+      # - rm /tmp/bw.zip /tmp/bw
       # Windscribe
       - 'dnf5 install -y https://github.com/Windscribe/Desktop-App/releases/latest/download/windscribe_$(curl https://api.github.com/repos/Windscribe/Desktop-App/releases/latest | grep tag_name | cut -d : -f2 | tr -d "v\", ")_amd64_fedora.rpm '
       # Atuin

@@ -8,9 +8,8 @@ modules:
         - https://pkgs.tailscale.com/stable/fedora/tailscale.repo
         - https://raw.githubusercontent.com/terrapkg/subatomic-repos/main/terra.repo
       copr:
-        - atim/starship
+        # - atim/starship
         - cuteneko/waydroid-helper
-        - sneexy/zen-browser
         # - starfish/howdy-beta
         - zeno/scrcpy
     #     - trixieua/mutter-patched

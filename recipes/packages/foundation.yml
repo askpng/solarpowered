@@ -34,7 +34,6 @@ modules:
         - scrcpy
         - starship
         - topgrade
-        - zen-browser
         ## vscodium
         - codium
         # audio & codecs

@@ -86,6 +86,7 @@ modules:
         - microcode_ctl
         - openrgb-udev-rules
         - steam-devices
+        - xdg-native-messaging-proxy
         # waydroid/android
         - android-tools
         - bindfs

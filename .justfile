@@ -4,7 +4,7 @@
 set shell := ["bash", "-c"]
 RCPDIR := "./recipes/images"
 CTFS := "./containerfiles"
-VERSION := "localbuild"
+VERSION := "local"
 USRN := "local"
 PSWD := "local"
 

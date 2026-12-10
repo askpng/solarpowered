@@ -1,8 +1,7 @@
 name: Build solarpowered-ex
 on:
   schedule:
-      - cron: "30 05 * * 2,4,6"
-        # timezone: "Etc/UTC"
+      - cron: "30 06 * * *"
     
   push:
     paths:

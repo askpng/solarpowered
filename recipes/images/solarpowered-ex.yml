@@ -51,9 +51,7 @@ modules:
   # kernel selection
   # select ONE of the following from-file line
   # ---
-  # - from-file: kernels/blu.yml 
-  # - from-file: kernels/ogc.yml 
-  - from-file: kernels/cachy.yml
+  - from-file: kernels/ogc.yml 
   # - from-file: kernels/fedora.yml
 
   - type: os-release

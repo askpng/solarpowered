@@ -4,6 +4,7 @@ modules:
       cleanup: true
       # nonfree: negativo17
       files:
+        - https://pkg.meltype.moe/rpm/meltype.repo
         - https://pkgs.tailscale.com/stable/fedora/tailscale.repo
         - https://raw.githubusercontent.com/terrapkg/subatomic-repos/main/terra.repo
       copr:
@@ -81,6 +82,7 @@ modules:
         - input-remapper
         - libappindicator
         - libratbag-ratbagd
+        - meltype
         - microcode_ctl
         - openrgb-udev-rules
         - steam-devices

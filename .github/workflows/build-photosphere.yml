@@ -1,7 +1,7 @@
 name: Build photosphere
 on:
   schedule:
-      - cron: "00 06 * * *"
+      - cron: "00 06 * * 5,0"
     
   push:
     paths:

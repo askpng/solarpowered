@@ -1,49 +1,70 @@
-@default:
-    just --list
+import? "~/.justfile"
+import? "~/Justfile"
 
-set shell := ["bash", "-c"]
-RCPDIR := "./recipes/images"
-CTFS := "./containerfiles"
-VERSION := "local"
-USRN := "local"
-PSWD := "local"
+set dotenv-load
+set lazy
 
-# Build image-name as named in ./recipes/images
-build *ARGS:
+# Variables
+recipe_dir := "./recipes/images"
+ctf   := "./containerfiles"
+
+# Config targets
+
+# Generate bootc-image-builder config.toml
+config:
     #!/usr/bin/env bash
-    if [[ -e Containerfile."{{ ARGS }}" ]]; then
-        rm Containerfile."{{ ARGS }}"
+    if [[ ! -e ./config.toml ]]; then
+        echo "Generating config.toml..."
+        cat <<EOF >> ./config.toml
+    [[customizations.user]]
+    name = $USERNAME
+    password = $PASSWORD
+    groups = ["wheel"]
+    EOF
+        echo "config.toml generated."
+    else
+        echo "config.toml already exists."
     fi
-    bluebuild generate -o Containerfile."{{ ARGS }}" "{{ RCPDIR }}"/"{{ ARGS }}".yml --skip-validation
-    podman build -t "{{ ARGS }}":"{{ VERSION }}" --file Containerfile."{{ ARGS }}" --no-cache --squash . 2>&1 | tee "{{ RCPDIR }}"/"{{ ARGS }}".log
-    rm Containerfile."{{ ARGS }}"
-    rm -rf ./.bluebuild-*
-    podman rmi -f {{ARGS}}:{{VERSION}}
 
-# Build a Containerfile stored within ./containerfiles/argument/ with logs
-ctf *ARGS:
-    podman build -f "{{ CTFS }}"/"{{ ARGS }}"/Containerfile -t "{{ ARGS }}":{{VERSION}} . 2>&1 | tee "{{ CTFS }}"/"{{ ARGS }}"/"{{ ARGS }}".log
+# Build targets
 
-# Build, create, and purge archive of image-name as named in ./recipes/images. Slower, but useful for testing recipes cleanly
-targz *ARGS:
-    bluebuild build --skip-validation -s -c zstd -a ./ "{{ RCPDIR }}"/"{{ ARGS }}".yml
-    rm -f ./tmp.tar.gz
-    rm -rf ./.bluebuild-scripts_*    
-
-# Save Podman container to a .gz file for inspection
-save *ARGS:
-    podman save {{ ARGS }}:{{ VERSION }} | gzip > {{ ARGS }}.gz
-
-# Build image-name as named in ./recipes/images and export a VM-ready QCOW2 file in ./qcow2
-qcow2 *ARGS: config
+# Build an image from a recipe YAML file in ./recipes/images/<args>.yml
+build *args:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [[ ! -e {{ RCPDIR }}/{{ ARGS }}.yml ]]; then
-        sudo podman build -t "{{ ARGS }}":"{{ VERSION }}" --file {{ CTFS }}/{{ ARGS }}/Containerfile . 2>&1 | tee {{ CTFS }}/{{ ARGS }}/{{ ARGS }}.log
-        sudo chown 1000:1000 {{ CTFS }}/{{ ARGS }}/{{ ARGS }}.log
+    if [[ -e Containerfile.{{args}} ]]; then
+        rm Containerfile.{{args}}
+    fi
+    bluebuild generate -o Containerfile.{{args}} {{recipe_dir}}/{{args}}.yml --skip-validation
+    podman build -t {{args}}:$TAG --file Containerfile.{{args}} --no-cache --squash . 2>&1 | tee {{recipe_dir}}/{{args}}.log
+    rm Containerfile.{{args}}
+    rm -rf ./.bluebuild-*
+    podman rmi -f {{args}}:$TAG
+
+# Build a Containerfile stored in containerfiles/argument/<args>/Containerfile
+ctf *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    podman build -f {{ctf}}/{{args}}/Containerfile -t {{args}}:$TAG . 2>&1 | tee {{ctf}}/{{args}}/{{args}}.log
+
+# Create a tarball archive of the image (slower, useful for testing recipes cleanly)
+targz *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    bluebuild build --skip-validation -s -c zstd -a ./ {{recipe_dir}}/{{args}}.yml
+    rm -f ./tmp.tar.gz
+    rm -rf ./.bluebuild-scripts_*
+
+# Export a QCOW2 VM image for testing in VirtualBox/VMware
+qcow2 *args: config
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ ! -e {{recipe_dir}}/{{args}}.yml ]]; then
+        sudo podman build -t {{args}}:$TAG --file {{ctf}}/{{args}}/Containerfile . 2>&1 | tee {{ctf}}/{{args}}/{{args}}.log
+        sudo chown 1000:1000 {{ctf}}/{{args}}/{{args}}.log
     else
-        bluebuild generate -o Containerfile."{{ ARGS }}" "{{ RCPDIR }}"/"{{ ARGS }}".yml
-        sudo podman build -t "{{ ARGS }}":"{{ VERSION }}" --file Containerfile."{{ ARGS }}"
+        bluebuild generate -o Containerfile.{{args}} {{recipe_dir}}/{{args}}.yml
+        sudo podman build -t {{args}}:$TAG --file Containerfile.{{args}}
     fi
     sudo podman run --rm -it --privileged \
         --pull=newer \
@@ -55,39 +76,33 @@ qcow2 *ARGS: config
         --rootfs btrfs \
         --use-librepo=True \
         --chown 1000:1000 \
-        localhost/"{{ ARGS }}":"{{ VERSION }}"
-    if [[ ! -e {{ RCPDIR }}/{{ ARGS }}.yml ]]; then
+        localhost/{{args}}:$TAG
+    if [[ ! -e {{recipe_dir}}/{{args}}.yml ]]; then
         sudo rm -rf ./.bluebuild*
-        rm Containerfile."{{ ARGS }}"
+        rm Containerfile.{{args}}
     fi
     sudo rm ./manifest*
 
-# Completely clean user & system-level Podman image registry & ./
+# Management targets
+
+# Save a Podman container to a .gz file for inspection
+save *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    podman save {{args}}:$TAG | gzip > {{args}}.gz
+
+# Completely clean user & system-level Podman image registry & temp files
 scrub:
     #!/usr/bin/env bash
     set -uo pipefail
-    rm -rf ./qcow2 ./.bluebuild-scripts_* 
-    rm -f ./tmp.tar.gz ./config.toml
+    rm -rf ./qcow2 ./.bluebuild-scripts_* \
+           ./tmp.tar.gz ./config.toml
     podman rmi -f $(podman images -f "dangling=true" -q)
     sudo rm -f manifest-qcow2.json
     sudo podman rmi -f $(sudo podman images -f "dangling=true" -q)
 
-# Generate bootc-image-builder config
-config:
-    #!/usr/bin/env bash
-    if [[ ! -e ./config.toml ]]; then
-        echo "Generating config.toml..."
-        cat <<EOF >> ./config.toml
-    [[customizations.user]]
-    name = "{{ USRN }}"
-    password = "{{ PSWD }}"
-    groups = ["wheel"]
-    EOF
-    echo "config.toml generated."
-    else
-        echo "config.toml already exists."
-    fi
-
-# Restore SELinux context to /var/lib/containers in case rootful Podman perms get messed up
+# Restore SELinux context to /var/lib/containers
 restorecon:
+    #!/usr/bin/env bash
+    set -uo pipefail
     sudo restorecon -R -F /var/lib/containers

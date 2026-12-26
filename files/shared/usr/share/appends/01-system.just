@@ -1,3 +1,5 @@
+set shell := ["bash", "-c"]
+
 # Boot into this device's BIOS/UEFI screen
 bios:
     #!/usr/bin/bash
@@ -5,15 +7,6 @@ bios:
       systemctl reboot --firmware-setup
     else
       echo "Rebooting to legacy BIOS from OS is not supported."
-    fi
-
-# Regenerate GRUB config
-regenerate-grub:
-    #!/usr/bin/env bash
-    if [ -d /sys/firmware/efi ]; then
-      sudo grub2-mkconfig -o /etc/grub2-efi.cfg
-    else
-      sudo grub2-mkconfig -o /etc/grub2.cfg
     fi
 
 # Check for local overrides
@@ -60,12 +53,24 @@ clean-system:
     flatpak uninstall --unused
     rpm-ostree cleanup -bm
 
-# Renew IP & flush DNS
-reset-address:
-     sudo nmcli device disconnect enp4s0
-     sudo nmcli device connect enp4s0
+# Renew IP & flush DNS for the specified device
+reset-address *device:
+     sudo nmcli device disconnect {{device}}
+     sudo nmcli device connect {{device}}
      sudo systemctl restart systemd-resolved
      systemd-resolve --status
+
+# Disable automatic DNS for the specified connection
+disable-auto-dns *name:
+	sudo nmcli connection modify {{name}} ipv4.ignore-auto-dns true
+	sudo nmcli connection modify "Ethernet" ipv6.ignore-auto-dns true
+	sudo systemctl daemon-reload && sudo systemctl restart systemd-resolved NetworkManager
+
+# Enable automatic DNS for the specified connection
+enable-auto-dns *name:
+	sudo nmcli connection modify {{name}} ipv4.ignore-auto-dns ""
+	sudo nmcli connection modify {{name}} ipv6.ignore-auto-dns ""
+	sudo systemctl daemon-reload && sudo systemctl restart systemd-resolved NetworkManager
 
 # Enable iwd, disable wpa_supplicant
 enable-iwd:
@@ -122,3 +127,8 @@ enable-zram:
   sudo udevadm control --reload-rules
   sudo udevadm trigger
   echo "Zram is enabled and changes will reflect upon reboot."
+
+# Refresh font cache
+fix-fonts:
+  rm -rf ~/.cache/fontconfig
+  sudo fc-cache -fsv

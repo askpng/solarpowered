@@ -18,7 +18,7 @@ flameshot:
      flatpak permission-set screenshot screenshot org.flameshot.Flameshot yes
 
 # Scripts to initialize, configure, integrate & reset Waydroid
-waydroid:
+waydroid-local:
      #!/usr/bin/env bash
      set -e
 
@@ -35,30 +35,21 @@ waydroid:
      fi
 
      if [[ "${OPTION,,}" =~ ^init ]]; then
-          echo "sudo systemctl enable --now waydroid-container.service"
           sudo systemctl enable --now waydroid-container.service
-          echo "waydroid init -s VANILLA -c 'https://ota.waydro.id/system' -v 'https://ota.waydro.id/vendor'"
-          sudo waydroid init -s VANILLA -c 'https://ota.waydro.id/system' -v 'https://ota.waydro.id/vendor'
-          echo "sudo restorecon -R /var/lib/waydroid"
+          echo "Using community Github mirror over Sourceforge, which has abysmal speeds."
+          sudo waydroid init -c https://akku1139.github.io/waydroid_ota/system -v https://akku1139.github.io/waydroid_ota/vendor
           sudo restorecon -R /var/lib/waydroid
-          echo "cp /usr/share/applications/waydroid-container-restart.desktop ~/.local/share/applications"
           cp /usr/share/applications/waydroid-container-restart.desktop ~/.local/share/applications
           echo "Waydroid has been initialized. Before continuing, run 'waydroid session start' and ensure it is up and running well."
 
      elif [[ "${OPTION,,}" =~ ^configure ]]; then
-          echo "git clone https://github.com/askpng/waydroid_script.git --depth 1 /tmp/waydroid_script"
-          git clone https://github.com/askpng/waydroid_script.git --depth 1 /tmp/waydroid_script
-          echo "python3 -m venv /tmp/waydroid_script/venv"
+          echo "IMPORTANT: It is recommended to use the waydroid-helper app over further using this script. To use waydroid-helper instead, exit this script and open the waydroid-helper app in the app drawer."     
+          git clone https://github.com/casualsnek/waydroid_script.git --depth 1 /tmp/waydroid_script
           python3 -m venv /tmp/waydroid_script/venv
-          echo "source /tmp/waydroid_script/venv/bin/activate"
           source /tmp/waydroid_script/venv/bin/activate
-          echo "sudo /tmp/waydroid_script/venv/bin/pip install -r /tmp/waydroid_script/requirements.txt"
           sudo /tmp/waydroid_script/venv/bin/pip install -r /tmp/waydroid_script/requirements.txt
-          echo "/tmp/waydroid_script/venv/bin/python3 /tmp/waydroid_script/main.py"
           sudo /tmp/waydroid_script/venv/bin/python3 /tmp/waydroid_script/main.py
-          echo "deactivate"
           deactivate
-          echo "sudo rm -rf /tmp/waydroid_script"
           sudo rm -rf /tmp/waydroid_script ~/.cache/waydroid_script
 
      elif [[ "${OPTION,,}" =~ ^enable ]]; then
@@ -66,13 +57,9 @@ waydroid:
           waydroid prop set persist.waydroid.fake_touch "com.aniplex.*"
 
      elif [[ "${OPTION,,}" =~ ^set ]]; then
-          echo "curl -L 'https://raw.githubusercontent.com/askpng/waydroid_script/refs/heads/main/scripts/nicole.sh' -o /tmp/nicole.sh"
-          curl -L 'https://raw.githubusercontent.com/askpng/waydroid_script/refs/heads/main/scripts/nicole.sh' -o /tmp/nicole.sh
-          echo "chmod +x /tmp/nicole.sh"
+          curl -L 'https://raw.githubusercontent.com/casualsnek/waydroid_script/refs/heads/main/scripts/nicole.sh' -o /tmp/nicole.sh
           chmod +x /tmp/nicole.sh
-          echo "sudo bash -c /tmp/nicole.sh"
           sudo bash -c /tmp/nicole.sh
-          echo "rm -f /tmp/nicole.sh"
           rm -f /tmp/nicole.sh
 
      elif [[ "${OPTION,,}" =~ ^install ]]; then
@@ -91,11 +78,26 @@ waydroid:
           sudo waydroid logcat | grep -vi controller | grep -vi mantis | grep -vi gamepad | grep -v lowmemorykiller | grep -v libprocessgroup
 
      elif [[ "${OPTION,,}" =~ ^reset ]]; then
+          waydroid session stop
           echo "Resetting Waydroid"
-          echo "bash -c 'sudo rm -rf /var/lib/waydroid /home/.waydroid ~/waydroid ~/.share/waydroid ~/.local/share/applications/*aydroid* ~/.local/share/waydroid'"
           bash -c 'sudo rm -rf /var/lib/waydroid /home/.waydroid ~/waydroid ~/.share/waydroid ~/.local/share/applications/*aydroid* ~/.local/share/waydroid'
-          echo "sudo systemctl disable --now waydroid-container.service"
           sudo systemctl disable --now waydroid-container.service
           echo "Waydroid has been reset! Re-initialize to get it back up and running."
 
      fi
+# Backup the current Waydroid installation & setup as a .tar.gz in the current working directory
+waydroid-backup:
+    sudo waydroid session stop
+    sudo tar -czf waydroid_backup_$(date +"%Y%m%d_%H%M%S").tar.gz \
+    "$HOME/.local/share/waydroid" \
+        "$HOME/sharedroid" \
+        "/var/lib/waydroid"
+
+# Restore the backed up Waydroid installation & setup from a specified file
+waydroid-restore *filename:
+    sudo systemctl stop waydroid-container.service	
+    sudo rm -rf "$HOME/.local/share/waydroid/"* \
+        "/var/lib/waydroid/"* \
+        "/etc/waydroid-extra/images/"* \
+        "$HOME/sharedroid/"*
+    sudo tar -xzf {{filename}} -C /

@@ -56,11 +56,5 @@ modules:
   - type: os-release
     properties:
       PRETTY_NAME: Fedora Linux 45 (Silverblue)
-      VERSION_CODENAME: photosphere
-      DEFAULT_HOSTNAME: photosphere
-      HOME_URL: https://github.com/askpng/solarpowered
-      DOCUMENTATION_URL: https://github.com/askpng/solarpowered
-      SUPPORT_URL: https://github.com/askpng/solarpowered/issues
-      BUG_REPORT_URL: https://github.com/askpng/solarpowered/issues
 
   # - type: signing
